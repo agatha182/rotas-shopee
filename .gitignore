@@ -1,0 +1,32 @@
+# Configurações locais e segredos/coordenadas pessoais
+config.json
+
+# Planilhas de romaneio reais e relatórios gerados
+planilhas/*
+!planilhas/.gitkeep
+relatorios/*
+!relatorios/.gitkeep
+
+# Feedbacks de campo e notas locais
+feedback/
+prompt.md
+
+# Bancos de dados SQLite
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+dados/rotas_teste.db
+
+# Syncthing
+.stfolder/
+
+# Python / ambientes / logs / sistema
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.log
+*.pid
+.DS_Store

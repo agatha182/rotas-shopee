@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#ee4d2d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Rotas Shopee - Lago Sul</title>
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/static/vendor/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css?v=10">
+</head>
+<body>
+
+  <!-- Faixa de Alerta do Modo de Teste -->
+  <div id="banner-teste" style="display: none;">
+    <span>🧪 MODO DE TESTE (NADA É SALVO)</span>
+    <button id="btn-sair-teste">Sair do Teste</button>
+  </div>
+
+  <!-- Header Fixo Superior -->
+  <header id="app-header">
+    <div class="header-top">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="btn-header-voltar" class="btn-icon" style="display: none; width: 38px; height: 38px; font-size: 18px;" title="Voltar">←</button>
+        <div class="header-logo">
+          <span>📦</span>
+          <span id="header-titulo">Rotas Shopee</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-theme-toggle" class="btn-icon" title="Alternar Modo Claro/Escuro">🌙</button>
+        <button id="btn-menu" class="btn-icon" title="Menu">☰</button>
+      </div>
+    </div>
+
+    <!-- Estatísticas de Ritmo e Progresso (visíveis em rota) -->
+    <div id="header-stats-panel" style="display: none;">
+      <div class="header-stats">
+        <div class="stat-item"><span id="stat-progresso">0/0</span> paradas</div>
+        <div class="stat-item">ETA: <b id="stat-eta">--:--</b> <span id="stat-tendencia">🟡</span></div>
+        <div class="stat-item"><b id="stat-ritmo">0</b>/h</div>
+        <button id="btn-cronometro-toggle" class="btn-crono-pill aguardando" title="Iniciar ou Pausar cálculo de ritmo/ETA">▶ Iniciar</button>
+      </div>
+      <div class="progress-bar-container" style="margin-top: 6px;">
+        <div id="progress-bar" class="progress-bar-fill"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container de Telas (Views) -->
+  <main id="app-main">
+
+    <!-- 1. TELA DE BOAS-VINDAS (SEM_ROTA) -->
+    <section id="view-inicio" class="view ativa view-inicio">
+      <!-- Card Dinâmico de Retomada de Rota Ativa -->
+      <div id="card-rota-ativa-inicio" class="card-rota-andamento" style="display: none; background: var(--bg-card); border: 2px solid var(--accent-shopee); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(238, 77, 45, 0.2);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="background: rgba(46, 125, 50, 0.2); color: #4caf50; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; border: 1px solid #4caf50;">🟢 ROTA EM ANDAMENTO</span>
+          <span id="badge-rota-ativa-progresso" style="font-weight: 700; color: var(--accent-shopee); font-size: 13px;">0/0 paradas</span>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin: 8px 0 12px 0;">
+          Você já possui uma rota ativa em andamento. Clique abaixo para continuar de onde parou sem precisar recalcular.
+        </p>
+        <button id="btn-retomar-rota-inicio" class="btn-start" style="width: 100%; min-height: 44px;">
+          ▶ Continuar Rota Atual
+        </button>
+      </div>
+
+      <div class="welcome-card">
+        <h1 style="font-size: 22px; font-weight: 800;">Roteirizador de Entregas</h1>
+        <p style="color: var(--text-muted); font-size: 14px;">Lago Sul (Brasília/DF)</p>
+        
+        <div style="margin: 10px 0;">
+          <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 6px;">Região de Operação:</label>
+          <select id="select-regiao" style="width: 100%; padding: 12px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 15px; font-weight: bold;">
+            <option value="lago-sul">Lago Sul</option>
+          </select>
+        </div>
+
+        <button id="btn-comecar" class="btn-start">
+          <span>▶</span> Começar Rota do Dia
+        </button>
+
+        <button id="btn-modo-teste" class="btn-secondary" style="border-color: var(--color-aviso);">
+          🧪 Entrar em Modo de Teste
+        </button>
+
+        <button id="btn-ver-relatorios" class="btn-secondary" style="border-color: var(--accent-shopee); color: var(--accent-shopee);">
+          📊 Histórico de Relatórios
+        </button>
+      </div>
+
+      <div class="info-box">
+        <b style="color: var(--text-main);">Conectar Celular 2:</b><br>
+        Inicie com <code>--lan</code> na mesma rede Wi-Fi/Hotspot e abra no celular 2:<br>
+        <span id="info-url-segundo-celular" style="color: var(--accent-shopee); font-weight: bold;">http://&lt;IP-do-servidor&gt;:8090</span><br>
+        <small>Adicione à tela inicial para usar em tela cheia.</small>
+      </div>
+    </section>
+
+    <!-- 2. TELA DE ESCOLHA DE PLANILHA -->
+    <section id="view-planilha" class="view view-planilha">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="font-size: 18px;">Planilhas Encontradas</h2>
+        <button id="btn-voltar-inicio" class="btn-secondary" style="min-height: 38px; padding: 6px 14px;">Voltar</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted);">Selecione a planilha do romaneio para importar:</p>
+
+      <div id="lista-planilhas" style="display: flex; flex-direction: column; gap: 10px;">
+        <!-- Injetado dinamicamente via JS -->
+      </div>
+
+      <div style="margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 14px;">
+        <label class="btn-secondary" style="display: block; text-align: center; cursor: pointer;">
+          📁 Enviar outra planilha (.xlsx)
+          <input type="file" id="input-upload-planilha" accept=".xlsx" style="display: none;">
+        </label>
+      </div>
+    </section>
+
+    <!-- 3. TELA DE PREPARAÇÃO (PREPARACAO) -->
+    <section id="view-preparacao" class="view view-preparacao">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="font-size: 18px;">Preparação da Rota</h2>
+        <button id="btn-cancelar-preparacao" class="btn-secondary" style="min-height: 36px; padding: 6px 12px; color: var(--color-perigo);">Cancelar</button>
+      </div>
+
+      <div class="resumo-grid">
+        <div class="resumo-card">
+          <div class="num" id="prep-num-pacotes">0</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Pacotes</div>
+        </div>
+        <div class="resumo-card">
+          <div class="num" id="prep-num-paradas">0</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Paradas</div>
+        </div>
+        <div class="resumo-card">
+          <div class="num" id="prep-num-comercios" style="color: var(--color-comercio);">0</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Comércios (1º)</div>
+        </div>
+        <div class="resumo-card">
+          <div class="num" id="prep-km-estimado" style="color: var(--color-casa);">0 km</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Distância</div>
+        </div>
+      </div>
+
+      <div id="prep-aviso-outliers" class="info-box" style="display: none; border-color: var(--color-aviso); color: var(--color-aviso);">
+        ⚠️ Há pacotes fora da área principal (ex: Planaltina).
+      </div>
+
+      <div id="prep-aviso-suspeitos" class="info-box" style="display: none; border-color: var(--color-perigo); background: rgba(244, 67, 54, 0.1); color: var(--text-main);">
+        <div style="font-weight: 800; color: var(--color-perigo); margin-bottom: 6px;">
+          ⚠️ <span id="prep-qtd-suspeitos">0</span> Pacote(s) com Rota Errada / Coordenada Falsa!
+        </div>
+        <div id="prep-lista-suspeitos" style="font-size: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 140px; overflow-y: auto;">
+          <!-- Injetado dinamicamente -->
+        </div>
+      </div>
+
+      <!-- Opção de Priorização de Comércios -->
+      <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); padding: 10px 14px; border-radius: var(--radius-sm); margin: 10px 0; border: 1px solid var(--border-subtle);">
+        <div style="flex: 1; padding-right: 10px;">
+          <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">🏪 Priorizar Comércios Primeiro</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Desative aos domingos ou manhãs cedo se o comércio estiver fechado</div>
+        </div>
+        <input type="checkbox" id="chk-priorizar-comercios-prep" checked style="width: 22px; height: 22px; accent-color: var(--accent-shopee); cursor: pointer;">
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button id="btn-reotimizar-prep" class="btn-secondary" style="flex: 1;">🔄 Recalcular Ordem</button>
+      </div>
+
+      <!-- Mapa de Pré-visualização da Rota na Preparação -->
+      <div style="margin-top: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 14px; font-weight: 700; color: var(--text-main);">🗺️ Mapa Geral da Carga:</span>
+          <span style="font-size: 12px; color: var(--text-muted);">Lago Sul (Offline)</span>
+        </div>
+        <div id="prep-map-container" style="width: 100%; height: 260px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); background: #14171a;"></div>
+      </div>
+
+      <button id="btn-dar-largada" class="btn-start" style="margin-top: 12px;">
+        🏁 Dar Largada (Iniciar Rota)
+      </button>
+    </section>
+
+    <!-- 4. TELA DA ROTA (EM_ROTA: MAPA E LISTA) -->
+    <section id="view-rota" class="view view-rota">
+      
+      <!-- Subview Mapa -->
+      <div id="subview-mapa">
+        <div id="map-container"></div>
+
+        <!-- Botão Flutuante Centralizar GPS -->
+        <button id="btn-gps-center" class="btn-icon" style="position: absolute; top: 16px; right: 16px; z-index: 500; background: var(--bg-secondary);" title="Centralizar GPS">
+          🎯
+        </button>
+
+        <!-- Botão Flutuante Recalcular Rota do GPS Atual -->
+        <button id="btn-recalcular-gps-mapa" class="btn-floating-reotimizar" title="Recalcular Rota da Minha Posição Atual">
+          🔄 Recalcular do GPS
+        </button>
+
+        <!-- Barra Flutuante de Ajuste Manual do Pino no Mapa -->
+        <div id="barra-ajuste-pino" class="barra-ajuste-pino" style="display: none;">
+          <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">
+            📍 <span id="ajuste-pino-titulo">Arraste o pino ou toque no mapa</span>
+          </div>
+          <label style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" id="chk-reotimizar-pino" style="width: 16px; height: 16px; accent-color: var(--accent-shopee);">
+            <span>Reotimizar sequência após salvar</span>
+          </label>
+          <div style="display: flex; gap: 8px; margin-top: 8px;">
+            <button id="btn-cancelar-ajuste-pino" class="btn-secondary" style="flex: 1; min-height: 38px; padding: 6px 10px; font-size: 13px;">Cancelar</button>
+            <button id="btn-confirmar-ajuste-pino" class="btn-entregue" style="flex: 1; min-height: 38px; padding: 6px 10px; font-size: 13px;">✓ Salvar Local</button>
+          </div>
+        </div>
+
+        <!-- Bottom Sheet com a Próxima Parada -->
+        <div id="bottom-sheet" class="bottom-sheet">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span id="bs-ordem-tag" style="font-weight: 800; font-size: 15px; color: var(--accent-shopee);">Parada #1</span>
+            <span id="bs-tipo-tag" class="badge-comercio">🏪 Comércio</span>
+          </div>
+
+          <div style="font-size: 16px; font-weight: 700; line-height: 1.3;" id="bs-endereco">
+            Quadra Exemplo, Conjunto A, Casa 01
+          </div>
+
+          <div style="font-size: 13px; color: var(--text-muted);" id="bs-detalhes-pacotes">
+            📦 1 pacote (BR000000000000X)
+          </div>
+
+          <div class="btn-group-actions">
+            <button id="btn-navegar-waze" class="btn-nav-waze">
+              🧭 Waze
+            </button>
+            <button id="btn-concluir-parada" class="btn-entregue">
+              ✓ Entregue
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subview Lista -->
+      <div id="subview-lista" class="lista-container" style="display: none;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <input type="text" id="input-busca-lista" placeholder="Buscar por endereço, quadra ou SPX..." style="flex: 1; padding: 12px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 14px;">
+          <button id="btn-limpar-busca-lista" class="btn-icon" style="display: none; width: 42px; height: 42px; border-radius: var(--radius-sm); font-size: 15px;" title="Limpar busca">✕</button>
+        </div>
+
+        <button id="btn-recalcular-gps-lista" class="btn-secondary btn-reotimizar-topo">
+          🔄 Recalcular Rota do Meu GPS Atual
+        </button>
+
+        <div id="container-paradas-lista" style="display: flex; flex-direction: column; gap: 10px;">
+          <!-- Injetado dinamicamente via Sortable.js -->
+        </div>
+      </div>
+
+      <!-- Subview Infos -->
+      <div id="subview-infos" class="infos-container" style="display: none;">
+        <div class="infos-card-destaque">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 13px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; color: var(--text-muted);">Comparativo de Rota</span>
+            <span id="infos-tag-regiao" style="font-size: 12px; background: rgba(238, 77, 45, 0.15); color: var(--accent-shopee); padding: 2px 8px; border-radius: 12px; font-weight: 700;">Lago Sul</span>
+          </div>
+
+          <div class="comparativo-grid">
+            <div class="comparativo-item shopee">
+              <div class="comp-titulo">Rota Shopee (Original)</div>
+              <div class="comp-valor" id="info-dist-shopee">-- km</div>
+            </div>
+
+            <div class="comparativo-item otimizada">
+              <div class="comp-titulo">Rota Otimizada</div>
+              <div class="comp-valor" id="info-dist-otimizada">-- km</div>
+            </div>
+          </div>
+
+          <div id="info-badge-economia" class="badge-economia" style="display: none;">
+            <span id="info-texto-economia"></span>
+          </div>
+        </div>
+
+        <div class="infos-secao-titulo">📊 Andamento e Estatísticas</div>
+        
+        <div class="resumo-grid" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+          <div class="resumo-card">
+            <div class="num" id="info-progresso-paradas">0/0</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Paradas Concluídas</div>
+          </div>
+          <div class="resumo-card">
+            <div class="num" id="info-progresso-pacotes">0/0</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Pacotes Entregues</div>
+          </div>
+          <div class="resumo-card">
+            <div class="num" id="info-ritmo-hora" style="color: var(--color-casa);">0/h</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Ritmo de Entregas</div>
+          </div>
+          <div class="resumo-card">
+            <div class="num" id="info-previsao-eta" style="color: var(--color-comercio);">--:--</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Previsão Término (ETA)</div>
+          </div>
+        </div>
+
+        <div class="resumo-card" style="text-align: left; padding: 14px; margin-top: 10px;">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">Detalhes da Carga</div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+            <span style="color: var(--text-muted);">🏪 Comércios na rota:</span>
+            <b id="info-total-comercios">0</b>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+            <span style="color: var(--text-muted);">🏠 Residências:</span>
+            <b id="info-total-casas">0</b>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+            <span style="color: var(--text-muted);">🕒 Início da rota:</span>
+            <b id="info-inicio-em">--:--</b>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+            <span style="color: var(--text-muted);">⏱️ Cronômetro ativo:</span>
+            <b id="info-tempo-ativo">0 min</b>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <span style="color: var(--text-muted);">🆔 Rota AT ID:</span>
+            <b id="info-at-id">--</b>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px; margin-bottom: 24px;">
+          <button id="btn-cronometro-infos" class="btn-secondary">▶ Iniciar Cronômetro de Entregas</button>
+          <button id="btn-reotimizar-infos" class="btn-secondary">🔄 Recalcular Ordem Pendentes</button>
+          <button id="btn-finalizar-infos" class="btn-secondary" style="color: var(--accent-shopee); border-color: var(--accent-shopee);">🏁 Encerrar Rota do Dia</button>
+        </div>
+      </div>
+
+      <!-- Barra de Navegação Inferior (Abas Mapa, Lista e Infos) -->
+      <nav class="bottom-nav">
+        <button id="tab-nav-mapa" class="nav-tab ativo">
+          <span style="font-size: 20px;">🗺️</span>
+          <span>Mapa</span>
+        </button>
+        <button id="tab-nav-lista" class="nav-tab">
+          <span style="font-size: 20px;">📋</span>
+          <span>Lista</span>
+        </button>
+        <button id="tab-nav-infos" class="nav-tab">
+          <span style="font-size: 20px;">ℹ️</span>
+          <span>Infos</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- 5. TELA DE ENCERRAMENTO (ENCERRAMENTO) -->
+    <section id="view-encerramento" class="view view-preparacao">
+      <h2 style="font-size: 20px; font-weight: 800; color: var(--accent-shopee);">🏁 Encerramento da Rota</h2>
+      <p style="font-size: 13px; color: var(--text-muted);">Confira as entregas do dia antes de arquivar:</p>
+
+      <div class="resumo-grid">
+        <div class="resumo-card">
+          <div class="num" id="enc-pacotes-entregues" style="color: var(--color-sucesso);">0</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Entregues</div>
+        </div>
+        <div class="resumo-card">
+          <div class="num" id="enc-pacotes-insucessos" style="color: var(--color-perigo);">0</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Ocorrências</div>
+        </div>
+      </div>
+
+      <div id="enc-aviso-pendentes" class="info-box" style="display: none; border-color: var(--color-perigo); color: var(--color-perigo);">
+        ⚠️ Atenção: ainda há pacotes pendentes!
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button id="btn-voltar-da-finalizacao" class="btn-secondary" style="flex: 1;">Voltar à Rota</button>
+        <button id="btn-confirmar-finalizar" class="btn-start" style="flex: 1; background: var(--color-sucesso);">Confirmar e Finalizar</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notificação com Botão Desfazer -->
+  <div id="toast">
+    <span id="toast-mensagem">Entrega registrada</span>
+    <button id="btn-toast-desfazer">Desfazer</button>
+  </div>
+
+  <!-- Menu Drawer Modal -->
+  <div id="modal-menu" class="modal-overlay">
+    <div class="modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 18px;">Menu de Opções</h3>
+        <button id="btn-fechar-menu" class="btn-icon" style="width: 36px; height: 36px;">✕</button>
+      </div>
+      <button id="menu-btn-inicio" class="btn-secondary">🏠 Ir para Menu Inicial</button>
+      <button id="menu-btn-relatorios" class="btn-secondary">📊 Ver Relatórios Gerados</button>
+      <button id="menu-btn-tema" class="btn-secondary">🌓 Alternar Tema Claro / Escuro</button>
+      <button id="menu-btn-toggle-comercio" class="btn-secondary">🏪 Priorizar Comércios: <span id="menu-txt-priorizar-comercio">SIM</span></button>
+      <button id="menu-btn-reotimizar" class="btn-secondary">🔄 Reotimizar Pendentes</button>
+      <button id="menu-btn-finalizar" class="btn-secondary" style="color: var(--accent-shopee);">🏁 Encerrar Rota</button>
+    </div>
+  </div>
+
+  <!-- Modal Detalhes da Parada -->
+  <div id="modal-detalhes-parada" class="modal-overlay">
+    <div class="modal-content modal-detalhes-conteudo">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+        <div style="flex: 1;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <span id="det-modal-ordem" style="font-size: 18px; font-weight: 800; color: var(--accent-shopee);">Parada #--</span>
+            <span id="det-modal-shopee-seq" class="badge-shopee-seq">Parada Shopee: --</span>
+            <span id="det-modal-tipo-tag" class="badge-casa">🏠 Casa</span>
+          </div>
+          <h3 id="det-modal-endereco" style="font-size: 16px; font-weight: 700; margin-top: 6px; line-height: 1.3;">--</h3>
+          <div id="det-modal-bairro-cep" style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">--</div>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button id="btn-config-parada" class="btn-icon" style="width: 36px; height: 36px; min-width: 36px;" title="Opções da Parada">⚙️</button>
+          <button id="btn-fechar-detalhes" class="btn-icon" style="width: 36px; height: 36px; min-width: 36px;">✕</button>
+        </div>
+      </div>
+
+      <div id="det-modal-alerta-susp" style="display: none; background: rgba(244, 67, 54, 0.15); border: 1px solid var(--color-perigo); padding: 8px 10px; border-radius: var(--radius-sm); font-size: 12px; color: var(--color-perigo); margin-top: 10px;">
+        <b>⚠️ Inconsistência de Endereço / Coordenada:</b>
+        <div id="det-modal-alerta-texto" style="margin-top: 2px;">--</div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <div style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; display: flex; justify-content: space-between;">
+          <span>📦 Pacotes nesta parada (<span id="det-modal-qtd-pacotes">0</span>):</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Clique no código para copiar</span>
+        </div>
+        <div id="det-modal-lista-pacotes" style="display: flex; flex-direction: column; gap: 8px; max-height: 230px; overflow-y: auto;">
+          <!-- Injetado dinamicamente -->
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-top: 16px;">
+        <button id="det-btn-waze" class="btn-nav-waze" style="flex: 1;">🧭 Waze</button>
+        <button id="det-btn-ver-mapa" class="btn-secondary" style="flex: 1;">🗺️ Mapa</button>
+        <button id="det-btn-mover-pino" class="btn-secondary" style="flex: 1;" title="Mover pino para local correto">📍 Pino</button>
+      </div>
+      <button id="det-btn-concluir-tudo" class="btn-entregue" style="margin-top: 8px; width: 100%;">✓ Concluir Toda a Parada</button>
+    </div>
+  </div>
+
+  <!-- Modal Opções / Configurações da Parada -->
+  <div id="modal-config-parada" class="modal-overlay">
+    <div class="modal-content modal-config-conteudo">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <h3 id="cfg-modal-titulo" style="font-size: 17px; font-weight: 800;">⚙️ Opções da Parada #--</h3>
+        <button id="btn-fechar-config-parada" class="btn-icon" style="width: 36px; height: 36px; min-width: 36px;">✕</button>
+      </div>
+
+      <!-- Check manual de Comércio -->
+      <label class="cfg-toggle-row" for="cfg-parada-comercio">
+        <span class="cfg-toggle-texto">🏪 Marcar como Comércio <small>(priorizar antes de casas)</small></span>
+        <input type="checkbox" id="cfg-parada-comercio" class="cfg-checkbox">
+      </label>
+
+      <!-- Ações de Jogar pro Final -->
+      <div class="cfg-secao">
+        <div class="cfg-secao-titulo">Adiar Entrega</div>
+        <div class="cfg-acoes-grid">
+          <button id="cfg-btn-fim-quadra" class="btn-secondary cfg-btn-acao">⏭️ Jogar pro fim da quadra</button>
+          <button id="cfg-btn-fim-rota" class="btn-secondary cfg-btn-acao">⏬ Jogar pro fim da rota</button>
+        </div>
+      </div>
+
+      <!-- Mover pacote para outra parada -->
+      <div class="cfg-secao">
+        <div class="cfg-secao-titulo">📦 Mover pacote para outra parada</div>
+        <div class="cfg-form-grupo">
+          <label class="cfg-label" for="cfg-select-pacote-mover">Pacote:</label>
+          <select id="cfg-select-pacote-mover" class="cfg-control"></select>
+        </div>
+
+        <div class="cfg-form-grupo">
+          <label class="cfg-label" for="cfg-select-destino-parada">Parada de destino:</label>
+          <select id="cfg-select-destino-parada" class="cfg-control"></select>
+        </div>
+
+        <div class="cfg-form-grupo">
+          <label class="cfg-label" for="cfg-input-destino-ordem">Ou digite o nº da parada (#):</label>
+          <input type="number" id="cfg-input-destino-ordem" class="cfg-control" placeholder="Nº da parada (#)" min="1" inputmode="numeric">
+        </div>
+
+        <div class="cfg-acoes-grid" style="margin-top: 4px;">
+          <button id="cfg-btn-mover-pacote" class="btn-start cfg-btn-acao" style="min-height: 44px; font-size: 14px;">📦 Mover para Parada</button>
+          <button id="cfg-btn-separar-nova" class="btn-secondary cfg-btn-acao">➕ Separar em nova parada</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Relatórios Gerados -->
+  <div id="modal-relatorios" class="modal-overlay">
+    <div class="modal-content modal-relatorios-conteudo">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h3 style="font-size: 18px; font-weight: 800;">📊 Relatórios de Entregas</h3>
+          <p style="font-size: 12px; color: var(--text-muted);">Histórico de rotas concluídas e resumos diários</p>
+        </div>
+        <button id="btn-fechar-relatorios" class="btn-icon" style="width: 36px; height: 36px; min-width: 36px;">✕</button>
+      </div>
+
+      <div id="lista-relatorios-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto;">
+        <!-- Injetado dinamicamente via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay Global -->
+  <div id="loading-overlay" class="loading-overlay" style="display: none;">
+    <div class="loading-card">
+      <div class="spinner-shopee"></div>
+      <div id="loading-titulo" class="loading-titulo">Processando...</div>
+      <div id="loading-mensagem" class="loading-mensagem">Aguarde alguns instantes</div>
+      <div id="loading-progress-wrap" style="width: 100%; margin-top: 8px; display: none;">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
+          <span id="loading-etapa-texto">Iniciando...</span>
+          <span id="loading-pct-texto">0%</span>
+        </div>
+        <div class="progress-bar-container" style="height: 8px; background: var(--bg-primary);">
+          <div id="loading-progress-bar" class="progress-bar-fill" style="width: 0%; transition: width 0.25s ease;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts locais e vendorizados (sem CDN) -->
+  <script src="/static/vendor/leaflet.js"></script>
+  <script src="/static/vendor/protomaps-leaflet.js"></script>
+  <script src="/static/vendor/sortable.min.js"></script>
+  <script src="/static/mapa.js?v=10"></script>
+  <script src="/static/simulador.js?v=10"></script>
+  <script src="/static/app.js?v=10"></script>
+
+</body>
+</html>

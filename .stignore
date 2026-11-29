@@ -1,0 +1,20 @@
+# Arquivos do banco de dados SQLite (para evitar conflitos de bloqueio no Android)
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+rotas.db
+rotas_teste.db
+dev.db
+
+# Caches e arquivos temporários
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+env/
+*.log
+
+# Relatórios de testes
+relatorios/teste/
+.pytest_cache/

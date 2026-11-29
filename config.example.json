@@ -1,0 +1,47 @@
+{
+  "servidor": {
+    "host": "127.0.0.1",
+    "porta": 8090,
+    "api_token": ""
+  },
+  "caminhos": {
+    "pasta_romaneio": "~/storage/downloads/Romaneio",
+    "pasta_planilhas": "planilhas",
+    "pasta_relatorios": "relatorios",
+    "banco_padrao": "dev.db",
+    "banco_termux": "~/.local/share/rotas/rotas.db"
+  },
+  "base_inicial": {
+    "nome": "Base de Saída",
+    "lat": -15.836000,
+    "lon": -47.870000
+  },
+  "agrupamento": {
+    "distancia_max_metros": 15.0,
+    "casas_decimais_coord": 5
+  },
+  "tempos_padrao": {
+    "atendimento_comercio_min": 4.0,
+    "atendimento_casa_min": 2.0,
+    "pacote_adicional_min": 0.5,
+    "velocidade_media_kmh": 30.0
+  },
+  "regioes": {
+    "lago-sul": {
+      "id": "lago-sul",
+      "nome": "Lago Sul",
+      "centro": {
+        "lat": -15.836,
+        "lon": -47.855
+      },
+      "bbox": {
+        "min_lat": -15.885,
+        "max_lat": -15.785,
+        "min_lon": -47.895,
+        "max_lon": -47.780
+      },
+      "distancia_max_centroide_km": 18.0,
+      "arquivo_grafo": "dados/regioes/lago-sul/grafo.json.gz"
+    }
+  }
+}

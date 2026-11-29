@@ -1,0 +1,4 @@
+# Dependências de runtime (já vendorizadas em vendor/ para execução offline)
+bottle>=0.13,<0.15
+openpyxl==3.1.5
+et-xmlfile==2.0.0

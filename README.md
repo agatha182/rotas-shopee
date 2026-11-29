@@ -8,6 +8,37 @@ O **Rotas Shopee** é uma aplicação web (PWA) e servidor Python local pensada 
 
 ---
 
+## 📲 Instalação Rápida no Termux (Android)
+
+### Opção 1: Automática (1 comando)
+
+No **Termux**, cole e execute:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/agatha182/rotas-shopee/master/instalar-termux.sh | bash
+```
+
+O script [`instalar-termux.sh`](instalar-termux.sh) instala `python`, `curl` e `unzip`, pede permissão de armazenamento (`termux-setup-storage`), baixa o `.zip` da release `v0.1.0-beta`, extrai em `~/rotas-shopee`, cria `config.json` a partir de `config.example.json` e configura as permissões. Se você já tiver uma instalação anterior, reexecutar o comando preserva `config.json`, `planilhas/` e `relatorios/`.
+
+### Opção 2: Manual (baixando direto o ZIP da release)
+
+```bash
+pkg update -y && pkg install -y python curl unzip
+termux-setup-storage
+curl -fL "https://github.com/agatha182/rotas-shopee/archive/refs/tags/v0.1.0-beta.zip" -o ~/rotas-shopee.zip
+unzip -qo ~/rotas-shopee.zip -d ~
+mv ~/rotas-shopee-0.1.0-beta ~/rotas-shopee
+rm -f ~/rotas-shopee.zip
+cd ~/rotas-shopee
+cp -n config.example.json config.json
+chmod +x rotas-shopee.sh parar-shopee.sh start.sh rotas_shopee.py
+./rotas-shopee.sh
+```
+
+> **Dica:** na primeira execução de `termux-setup-storage`, o Android pedirá permissão de acesso aos arquivos — aceite para que o app consiga ler seus romaneios em `~/storage/downloads/Romaneio`.
+
+---
+
 ## ⚙️ Configuração Inicial
 
 1. Crie o arquivo de configuração local a partir do modelo:
